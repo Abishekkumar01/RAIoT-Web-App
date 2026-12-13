@@ -37,6 +37,145 @@ const neonColors = [
     "shadow-[0_0_15px_rgba(34,197,94,0.5)] border-green-500 text-green-500", // Green
 ]
 
+// Faculty view now renders as a centered showcase. The previous zigzag tree (with "Joined <year>" markers)
+// is kept below for reference — set this to true to bring it back.
+const USE_LEGACY_FACULTY_TREE = false
+
+// displayId holds the member's RAIoT ID (e.g. R00006). Only well-formed IDs link to the public profile.
+const getProfileHref = (displayId?: string) => {
+    const id = displayId?.trim()
+    return id && /^r\d+$/i.test(id) ? `/members/${id}` : null
+}
+
+const avatarSizes = {
+    default: "h-44 w-44 sm:h-48 sm:w-48 md:h-44 md:w-44 lg:h-52 lg:w-52 xl:h-60 xl:w-60 2xl:h-64 2xl:w-64",
+    featured: "h-52 w-52 md:h-60 md:w-60 lg:h-64 lg:w-64 xl:h-72 xl:w-72",
+}
+
+function LeaderCard({ leader, idx, accent = 'cyan', size = 'default' }: {
+    leader: Leader
+    idx: number
+    accent?: 'cyan' | 'purple'
+    size?: keyof typeof avatarSizes
+}) {
+    // Random Neon Access Style
+    const [neonGlow, neonBorder, neonText] = neonColors[(leader.name.length + idx) % neonColors.length].split(' ')
+    const profileHref = getProfileHref(leader.displayId)
+
+    return (
+        <div className="relative group h-full">
+            {/* Whole card opens the member's RAIoT profile */}
+            {profileHref && (
+                <Link
+                    href={profileHref}
+                    aria-label={`View ${leader.name}'s RAIoT profile`}
+                    className="cursor-target absolute inset-0 z-20 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                />
+            )}
+
+            <Card className="bg-slate-900/40 border-slate-800 backdrop-blur-sm overflow-hidden hover:border-cyan-500/50 transition-all duration-300 group-hover:shadow-[0_0_30px_rgba(6,182,212,0.15)] h-full">
+                <CardContent className="p-0 relative h-full flex flex-col">
+                    {/* Cyber Grid Background Pattern */}
+                    <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
+                        style={{ backgroundImage: `radial-gradient(circle, ${accent === 'cyan' ? 'cyan' : '#a855f7'} 1px, transparent 1px)`, backgroundSize: '20px 20px' }}
+                    />
+
+                    {/* Portrait */}
+                    <div className="relative flex flex-col items-center px-4 pt-6 pb-4 md:pt-8 md:pb-5 border-b border-slate-800 bg-slate-900/50">
+                        <div className={cn("relative rounded-full border-2 p-1.5 transition-transform duration-500 group-hover:scale-105 group-hover:rotate-6", avatarSizes[size], neonGlow, neonBorder)}>
+                            <div className="rounded-full overflow-hidden h-full w-full bg-slate-950 relative">
+                                {leader.imageUrl ? (
+                                    <img src={leader.imageUrl} alt={leader.name} className="h-full w-full object-cover object-top" />
+                                ) : (
+                                    <div className="h-full w-full flex items-center justify-center bg-slate-800 text-slate-500">
+                                        <Cpu className="h-12 w-12 md:h-16 md:w-16" />
+                                    </div>
+                                )}
+                            </div>
+                            {leader.status === 'active' && (
+                                <div className="absolute bottom-[8%] right-[8%] bg-green-500 h-5 w-5 md:h-6 md:w-6 rounded-full border-[3px] border-slate-900 animate-pulse" />
+                            )}
+                        </div>
+                        {leader.linkedin && (
+                            <Link href={leader.linkedin} target="_blank" className="cursor-target relative z-30 mt-4 inline-flex items-center text-xs md:text-sm text-muted-foreground hover:text-white transition-colors bg-slate-800/50 px-2.5 py-1 rounded-full border border-slate-700 hover:border-cyan-500">
+                                <Linkedin className="h-3 w-3 md:h-3.5 md:w-3.5 mr-1" />
+                                <span>Connect</span>
+                            </Link>
+                        )}
+                    </div>
+
+                    {/* Main Content */}
+                    <div className="flex-1 px-4 py-4 md:px-6 md:py-5 flex flex-col items-center text-center">
+                        <h3 className="text-lg md:text-2xl font-bold text-white group-hover:text-cyan-400 transition-colors">
+                            {leader.name}
+                        </h3>
+                        <div className="flex items-center justify-center gap-1.5 md:gap-2 mt-2 mb-3 flex-wrap">
+                            <Badge variant="outline" className={`border-slate-700 ${neonText} bg-slate-900/50 text-xs md:text-sm px-2 py-0.5`}>
+                                {leader.role}
+                            </Badge>
+                            <Badge variant="secondary" className="text-[10px] md:text-xs bg-slate-800 text-slate-400 font-mono px-2 py-0.5">
+                                ID: {leader.displayId || leader.id}
+                            </Badge>
+                        </div>
+                        {leader.bio ? (
+                            <p className="text-sm md:text-base text-slate-400 leading-relaxed italic">
+                                "{leader.bio}"
+                            </p>
+                        ) : (
+                            <p className="text-xs md:text-sm text-slate-500 font-mono">
+                                System.User.Status = {leader.status.toUpperCase()}
+                            </p>
+                        )}
+                    </div>
+
+                    {/* Stats/Skills */}
+                    <div className="hidden md:block px-6 pt-4 pb-5 border-t border-slate-800 bg-slate-950/30">
+                        <div className="space-y-3 w-full">
+                            <div className="flex items-center justify-center gap-2 text-xs font-mono text-cyan-500/70 border-b border-slate-800 pb-1">
+                                <Terminal className="h-3 w-3" />
+                                <span>SKILL_MATRIX</span>
+                            </div>
+
+                            <div className="flex flex-wrap gap-2 justify-center">
+                                {leader.skills ? leader.skills.map((skill, i) => (
+                                    <span key={i} className="inline-flex items-center px-2 py-1 rounded bg-slate-800/80 text-[10px] text-slate-300 border border-slate-700/50">
+                                        {i % 2 === 0 ? <Code className="h-2 w-2 mr-1 text-purple-400" /> : <Zap className="h-2 w-2 mr-1 text-yellow-400" />}
+                                        {skill}
+                                    </span>
+                                )) : (
+                                    <>
+                                        <span className="inline-flex items-center px-2 py-1 rounded bg-slate-800/80 text-[10px] text-slate-300">Robotics</span>
+                                        <span className="inline-flex items-center px-2 py-1 rounded bg-slate-800/80 text-[10px] text-slate-300">Innovation</span>
+                                    </>
+                                )}
+                            </div>
+
+                            <div className="pt-2">
+                                <div className="flex justify-between items-center mb-1">
+                                    <div className="text-[10px] text-slate-300 font-mono font-semibold">CONTRIBUTION LEVEL</div>
+                                    <div className="text-[10px] text-cyan-400 font-mono font-bold">{leader.contributionLevel || 85}%</div>
+                                </div>
+                                <div className="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                                    <div
+                                        className="h-full bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 rounded-full shadow-[0_0_10px_rgba(6,182,212,0.5)]"
+                                        style={{ width: `${leader.contributionLevel || 85}%` }}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {profileHref && (
+                        <div className="relative py-2 border-t border-slate-800 text-center text-[10px] md:text-xs font-mono tracking-widest text-cyan-500/60 group-hover:text-cyan-300 transition-colors">
+                            VIEW PROFILE →
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+        </div>
+    )
+}
+
 export default function LeadersPage() {
     const [leaders, setLeaders] = useState<Leader[]>([])
     const [loading, setLoading] = useState(true)
@@ -212,8 +351,8 @@ export default function LeadersPage() {
                             exit={{ opacity: 0, y: -20 }}
                             transition={{ duration: 0.5 }}
                         >
-                            {/* Scroll Progress Line (Refreshed per view) - Only for Leader & Faculty */}
-                            {filteredLeaders.length > 0 && viewMode !== 'team' && (
+                            {/* Scroll Progress Line (Refreshed per view) - Leaders, and Faculty only in legacy tree mode */}
+                            {filteredLeaders.length > 0 && (viewMode === 'leader' || (viewMode === 'faculty' && USE_LEGACY_FACULTY_TREE)) && (
                                 <>
                                     <motion.div
                                         style={{ scaleY: scaleY, originY: 0 }}
@@ -259,6 +398,15 @@ export default function LeadersPage() {
                                                     transition={{ duration: 0.4, delay: (idx % 5) * 0.06 }}
                                                     className="group relative bg-slate-950/80 border border-slate-800/80 hover:border-cyan-500/60 rounded-2xl p-3 sm:p-4 flex flex-col items-center text-center transition-all duration-500 hover:shadow-[0_0_30px_rgba(6,182,212,0.2)] hover:-translate-y-1.5 overflow-hidden"
                                                 >
+                                                    {/* Whole card opens the member's RAIoT profile */}
+                                                    {getProfileHref(member.displayId) && (
+                                                        <Link
+                                                            href={getProfileHref(member.displayId)!}
+                                                            aria-label={`View ${member.name}'s RAIoT profile`}
+                                                            className="cursor-target absolute inset-0 z-20 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                                                        />
+                                                    )}
+
                                                     {/* Hover glow background */}
                                                     <div className="absolute inset-0 bg-gradient-to-b from-cyan-500/10 via-transparent to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
@@ -317,6 +465,38 @@ export default function LeadersPage() {
                                         </div>
                                     </div>
                                 ))
+                            ) : viewMode === 'faculty' && !USE_LEGACY_FACULTY_TREE ? (
+                                // Centered faculty showcase: a short trunk grows down into each card as it scrolls into view
+                                <div className="relative z-10 flex flex-col items-center">
+                                    {filteredLeaders.map((faculty, idx) => (
+                                        <div key={faculty.id} className="flex flex-col items-center w-full">
+                                            <motion.div
+                                                initial={{ scaleY: 0 }}
+                                                whileInView={{ scaleY: 1 }}
+                                                viewport={{ once: true }}
+                                                transition={{ duration: 0.7, ease: "easeOut" }}
+                                                style={{ originY: 0 }}
+                                                className="w-[4px] h-12 md:h-20 rounded-full bg-gradient-to-b from-cyan-500/0 via-cyan-500 to-purple-500 shadow-[0_0_15px_rgba(6,182,212,0.6)]"
+                                            />
+                                            <motion.div
+                                                initial={{ scale: 0 }}
+                                                whileInView={{ scale: 1 }}
+                                                viewport={{ once: true }}
+                                                transition={{ duration: 0.4, delay: 0.5 }}
+                                                className="w-4 h-4 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,1)] ring-4 ring-black"
+                                            />
+                                            <motion.div
+                                                initial={{ opacity: 0, y: 40, scale: 0.96 }}
+                                                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                                                viewport={{ once: true, margin: "-50px" }}
+                                                transition={{ duration: 0.7, delay: 0.3, ease: "easeOut" }}
+                                                className="w-full sm:max-w-lg md:max-w-2xl lg:max-w-3xl mt-4 mb-8"
+                                            >
+                                                <LeaderCard leader={faculty} idx={idx} size="featured" />
+                                            </motion.div>
+                                        </div>
+                                    ))}
+                                </div>
                             ) : (
                                 sortedBatches.map((batch, batchIdx) => (
                                     <div key={batch} className="mb-24 relative z-10">
@@ -343,10 +523,6 @@ export default function LeadersPage() {
                                                 }
                                                 const isLeft = effectiveIndex % 2 === 0
 
-                                                // Random Neon Access Style
-                                                const neonStyle = neonColors[(leader.name.length + idx) % neonColors.length]
-                                                const bgGlow = neonStyle.split(' ')[1].replace("border", "bg"); // Extract color for bg opacity
-
                                                 return (
                                                     <motion.div
                                                         key={leader.id}
@@ -365,103 +541,7 @@ export default function LeadersPage() {
                                                             <div className="absolute top-6 -left-[20px] w-6 h-[2px] bg-cyan-500/30 md:hidden" />
                                                             <div className="absolute top-[22px] -left-[26px] w-2.5 h-2.5 rounded-full bg-cyan-400 md:hidden shadow-[0_0_10px_rgba(34,211,238,1)] ring-2 ring-slate-950" />
 
-                                                            <Card className="bg-slate-900/40 border-slate-800 backdrop-blur-sm overflow-hidden hover:border-cyan-500/50 transition-all duration-300 group-hover:shadow-[0_0_30px_rgba(6,182,212,0.15)] h-full">
-                                                                <CardContent className="p-0 relative h-full">
-                                                                    {/* Cyber Grid Background Pattern */}
-                                                                    <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
-                                                                        style={{ backgroundImage: `radial-gradient(circle, ${isLeft ? 'cyan' : '#a855f7'} 1px, transparent 1px)`, backgroundSize: '20px 20px' }}
-                                                                    />
-
-                                                                    <div className={`flex ${isLeft ? 'flex-row-reverse' : 'flex-row'} items-stretch gap-4 md:gap-6 h-full`}>
-                                                                        {/* Avatar Section */}
-                                                                        <div className={`relative p-4 md:p-6 shrink-0 flex flex-col items-center justify-center ${isLeft ? 'border-l' : 'border-r'} border-slate-800 bg-slate-900/50`}>
-                                                                            <div className={`relative h-20 w-20 md:h-24 md:w-24 rounded-full border-2 p-1 ${neonStyle.split(' ')[0]} ${neonStyle.split(' ')[1]} transition-transform duration-500 group-hover:scale-105 group-hover:rotate-6`}>
-                                                                                <div className="rounded-full overflow-hidden h-full w-full bg-slate-950 relative">
-                                                                                    {leader.imageUrl ? (
-                                                                                        <img src={leader.imageUrl} alt={leader.name} className="h-full w-full object-cover" />
-                                                                                    ) : (
-                                                                                        <div className="h-full w-full flex items-center justify-center bg-slate-800 text-slate-500">
-                                                                                            <Cpu className="h-6 w-6 md:h-8 md:w-8" />
-                                                                                        </div>
-                                                                                    )}
-                                                                                </div>
-                                                                                {leader.status === 'active' && (
-                                                                                    <div className="absolute -bottom-1 -right-1 bg-green-500 h-3 w-3 md:h-4 md:w-4 rounded-full border-2 border-slate-900 animate-pulse" />
-                                                                                )}
-                                                                            </div>
-                                                                            <div className="mt-2 md:mt-3 text-center">
-                                                                                {leader.linkedin && (
-                                                                                    <Link href={leader.linkedin} target="_blank" className="inline-flex items-center text-[10px] md:text-xs text-muted-foreground hover:text-white transition-colors bg-slate-800/50 px-1.5 md:px-2 py-0.5 md:py-1 rounded-full border border-slate-700 hover:border-cyan-500">
-                                                                                        <Linkedin className="h-2.5 w-2.5 md:h-3 md:w-3 mr-0.5 md:mr-1" />
-                                                                                        <span>Connect</span>
-                                                                                    </Link>
-                                                                                )}
-                                                                            </div>
-                                                                        </div>
-
-                                                                        {/* Main Content (Middle) */}
-                                                                        <div className={`flex-1 py-4 md:py-6 flex flex-col justify-center ${isLeft ? 'text-right' : 'text-left'}`}>
-                                                                            <h3 className="text-base md:text-2xl font-bold text-white group-hover:text-cyan-400 transition-colors">
-                                                                                {leader.name}
-                                                                            </h3>
-                                                                            <div className={`flex items-center gap-1.5 md:gap-2 mt-1.5 md:mt-2 mb-2 md:mb-3 ${isLeft ? 'justify-end' : 'justify-start'} flex-wrap`}>
-                                                                                <Badge variant="outline" className={`border-slate-700 ${neonStyle.split(' ')[2]} bg-slate-900/50 text-[10px] md:text-xs px-1.5 md:px-2 py-0.5`}>
-                                                                                    {leader.role}
-                                                                                </Badge>
-                                                                                <Badge variant="secondary" className="text-[9px] md:text-[10px] bg-slate-800 text-slate-400 font-mono px-1.5 md:px-2 py-0.5">
-                                                                                    ID: {leader.displayId || leader.id}
-                                                                                </Badge>
-                                                                            </div>
-                                                                            {leader.bio ? (
-                                                                                <p className="text-xs md:text-sm text-slate-400 leading-relaxed italic border-l-2 border-slate-800 pl-2 md:pl-3">
-                                                                                    "{leader.bio}"
-                                                                                </p>
-                                                                            ) : (
-                                                                                <p className="text-xs md:text-sm text-slate-500 font-mono">
-                                                                                    System.User.Status = {leader.status.toUpperCase()}
-                                                                                </p>
-                                                                            )}
-                                                                        </div>
-
-                                                                        {/* Stats/Skills (Far Edge) - Filling the Empty Space */}
-                                                                        <div className={`hidden md:flex flex-col justify-center p-6 w-1/3 min-w-[140px] bg-slate-950/30 ${isLeft ? 'items-start text-left border-r border-slate-800' : 'items-end text-right border-l border-slate-800'}`}>
-                                                                            <div className="space-y-3 w-full">
-                                                                                <div className={`flex items-center gap-2 text-xs font-mono text-cyan-500/70 border-b border-slate-800 pb-1 ${isLeft ? '' : 'flex-row-reverse'}`}>
-                                                                                    <Terminal className="h-3 w-3" />
-                                                                                    <span>SKILL_MATRIX</span>
-                                                                                </div>
-
-                                                                                <div className={`flex flex-wrap gap-2 ${isLeft ? 'justify-start' : 'justify-end'}`}>
-                                                                                    {leader.skills ? leader.skills.map((skill, i) => (
-                                                                                        <span key={i} className="inline-flex items-center px-2 py-1 rounded bg-slate-800/80 text-[10px] text-slate-300 border border-slate-700/50">
-                                                                                            {i % 2 === 0 ? <Code className="h-2 w-2 mr-1 text-purple-400" /> : <Zap className="h-2 w-2 mr-1 text-yellow-400" />}
-                                                                                            {skill}
-                                                                                        </span>
-                                                                                    )) : (
-                                                                                        <>
-                                                                                            <span className="inline-flex items-center px-2 py-1 rounded bg-slate-800/80 text-[10px] text-slate-300">Robotics</span>
-                                                                                            <span className="inline-flex items-center px-2 py-1 rounded bg-slate-800/80 text-[10px] text-slate-300">Innovation</span>
-                                                                                        </>
-                                                                                    )}
-                                                                                </div>
-
-                                                                                <div className="pt-2">
-                                                                                    <div className="flex justify-between items-center mb-1">
-                                                                                        <div className="text-[10px] text-slate-300 font-mono font-semibold">CONTRIBUTION LEVEL</div>
-                                                                                        <div className="text-[10px] text-cyan-400 font-mono font-bold">{leader.contributionLevel || 85}%</div>
-                                                                                    </div>
-                                                                                    <div className="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden border border-slate-700">
-                                                                                        <div
-                                                                                            className="h-full bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 rounded-full shadow-[0_0_10px_rgba(6,182,212,0.5)]"
-                                                                                            style={{ width: `${leader.contributionLevel || 85}%` }}
-                                                                                        />
-                                                                                    </div>
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </CardContent>
-                                                            </Card>
+                                                            <LeaderCard leader={leader} idx={idx} accent={isLeft ? 'cyan' : 'purple'} />
                                                         </div>
                                                     </motion.div>
                                                 )
